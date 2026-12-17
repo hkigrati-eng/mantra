@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "ReferenceDocument": {
+      "title": "ReferenceDocument",
+      "description": "Metadata and indexing status for a technical reference document belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "fileFormat": {
+          "type": "string",
+          "enum": ["PDF", "DOCX", "XLSX"],
+          "maxLength": 10
+        },
+        "fileSize": {
+          "type": "integer"
+        },
+        "uploadedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "documentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "equipmentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "documentType": {
+          "type": "string",
+          "enum": [
+            "Manual Book",
+            "Operation & Maintenance Manual",
+            "Datasheet",
+            "Technical Specification",
+            "Standard Operating Procedure",
+            "Maintenance History",
+            "Inspection Report",
+            "Failure Report"
+          ],
+          "maxLength": 64
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "documentDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "metadataWarnings": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["indexed", "error"],
+          "maxLength": 16
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "chunkCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "fileName",
+        "fileFormat",
+        "fileSize",
+        "uploadedAt",
+        "documentName",
+        "equipmentName",
+        "equipmentId",
+        "documentType",
+        "metadataWarnings",
+        "status",
+        "pageCount",
+        "chunkCount",
+        "createdAt"
+      ]
+    },
+    "DocumentChunkRecord": {
+      "title": "DocumentChunkRecord",
+      "description": "Indexed text chunk belonging to a parent ReferenceDocument.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "documentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "equipmentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "documentType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "documentDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "pageOrSheet": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "tableRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "documentId",
+        "documentName",
+        "equipmentName",
+        "equipmentId",
+        "documentType",
+        "pageOrSheet",
+        "text",
+        "createdAt"
+      ]
+    },
+    "QueryHistoryRecord": {
+      "title": "QueryHistoryRecord",
+      "description": "Technical reference query and verified result summary for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "equipmentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "answer": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "analysisDetail": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Terverifikasi dari referensi.",
+            "Informasi tidak ditemukan.",
+            "Terdapat perbedaan referensi.",
+            "Memerlukan verifikasi teknis."
+          ],
+          "maxLength": 64
+        },
+        "referencesCount": {
+          "type": "integer"
+        },
+        "quotesCount": {
+          "type": "integer"
+        },
+        "conflictsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "timestamp",
+        "question",
+        "equipmentId",
+        "equipmentName",
+        "answer",
+        "analysisDetail",
+        "status",
+        "referencesCount",
+        "quotesCount",
+        "conflictsCount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/ReferenceDocument" },
+      "description": "User-isolated technical reference documents uploaded and indexed by MANTRA."
+    },
+    "/users/{userId}/documents/{documentId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DocumentChunkRecord" },
+      "description": "Indexed text segments belonging to a parent ReferenceDocument."
+    },
+    "/users/{userId}/queryHistory/{queryId}": {
+      "schema": { "$ref": "#/entities/QueryHistoryRecord" },
+      "description": "User-isolated session technical reference query history."
+    }
+  }
+}

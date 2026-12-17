@@ -1,0 +1,6 @@
+{
+  "name": "MANTRA — Maintenance Technical Reference Assistant",
+  "description": "AI Technical Reference Assistant untuk pemeliharaan pembangkitan berbasis dokumen referensi teknis dengan verifikasi sumber.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,323 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() < 1 || isValidString(listVal[0], 1, maxItemLen)) &&
+        (listVal.size() < 2 || isValidString(listVal[1], 1, maxItemLen)) &&
+        (listVal.size() < 3 || isValidString(listVal[2], 1, maxItemLen)) &&
+        (listVal.size() < 4 || isValidString(listVal[3], 1, maxItemLen)) &&
+        (listVal.size() < 5 || isValidString(listVal[4], 1, maxItemLen));
+    }
+
+    // Validation Blueprint: ReferenceDocument
+    function isValidReferenceDocument(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'fileName',
+        'fileFormat',
+        'fileSize',
+        'uploadedAt',
+        'documentName',
+        'equipmentName',
+        'equipmentId',
+        'documentType',
+        'metadataWarnings',
+        'status',
+        'pageCount',
+        'chunkCount',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'fileName',
+        'fileFormat',
+        'fileSize',
+        'uploadedAt',
+        'documentName',
+        'equipmentName',
+        'equipmentId',
+        'documentType',
+        'revision',
+        'documentDate',
+        'metadataWarnings',
+        'status',
+        'pageCount',
+        'chunkCount',
+        'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      isValidString(data.fileName, 1, 260) &&
+      isValidString(data.fileFormat, 1, 10) &&
+      data.fileFormat in ['PDF', 'DOCX', 'XLSX'] &&
+      data.fileSize is int &&
+      data.fileSize >= 1 &&
+      data.fileSize <= 26214400 &&
+      isValidString(data.uploadedAt, 1, 40) &&
+      isValidString(data.documentName, 1, 200) &&
+      isValidString(data.equipmentName, 1, 200) &&
+      isValidString(data.equipmentId, 1, 100) &&
+      isValidString(data.documentType, 1, 64) &&
+      data.documentType in [
+        'Manual Book',
+        'Operation & Maintenance Manual',
+        'Datasheet',
+        'Technical Specification',
+        'Standard Operating Procedure',
+        'Maintenance History',
+        'Inspection Report',
+        'Failure Report'
+      ] &&
+      isValidOptionalString(data, 'revision', 64) &&
+      isValidOptionalString(data, 'documentDate', 40) &&
+      isValidStringList(data.metadataWarnings, 10, 300) &&
+      isValidString(data.status, 1, 16) &&
+      data.status in ['indexed', 'error'] &&
+      data.pageCount is int &&
+      data.pageCount >= 0 &&
+      data.pageCount <= 50000 &&
+      data.chunkCount is int &&
+      data.chunkCount >= 0 &&
+      data.chunkCount <= 50000 &&
+      data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: DocumentChunkRecord
+    function isValidDocumentChunk(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'documentId',
+        'documentName',
+        'equipmentName',
+        'equipmentId',
+        'documentType',
+        'pageOrSheet',
+        'text',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'documentId',
+        'documentName',
+        'equipmentName',
+        'equipmentId',
+        'documentType',
+        'revision',
+        'documentDate',
+        'pageOrSheet',
+        'section',
+        'tableRef',
+        'text',
+        'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.documentId) &&
+      isValidString(data.documentName, 1, 200) &&
+      isValidString(data.equipmentName, 1, 200) &&
+      isValidString(data.equipmentId, 1, 100) &&
+      isValidString(data.documentType, 1, 64) &&
+      data.documentType in [
+        'Manual Book',
+        'Operation & Maintenance Manual',
+        'Datasheet',
+        'Technical Specification',
+        'Standard Operating Procedure',
+        'Maintenance History',
+        'Inspection Report',
+        'Failure Report'
+      ] &&
+      isValidOptionalString(data, 'revision', 64) &&
+      isValidOptionalString(data, 'documentDate', 40) &&
+      isValidString(data.pageOrSheet, 1, 120) &&
+      isValidOptionalString(data, 'section', 200) &&
+      isValidOptionalString(data, 'tableRef', 120) &&
+      isValidString(data.text, 1, 4000) &&
+      data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: QueryHistoryRecord
+    function isValidQueryHistory(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'timestamp',
+        'question',
+        'equipmentId',
+        'equipmentName',
+        'answer',
+        'analysisDetail',
+        'status',
+        'referencesCount',
+        'quotesCount',
+        'conflictsCount',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'timestamp',
+        'question',
+        'equipmentId',
+        'equipmentName',
+        'answer',
+        'analysisDetail',
+        'status',
+        'referencesCount',
+        'quotesCount',
+        'conflictsCount',
+        'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      isValidString(data.timestamp, 1, 40) &&
+      isValidString(data.question, 1, 1000) &&
+      isValidString(data.equipmentId, 1, 100) &&
+      isValidString(data.equipmentName, 1, 200) &&
+      isValidString(data.answer, 1, 8000) &&
+      isValidString(data.analysisDetail, 1, 12000) &&
+      isValidString(data.status, 1, 64) &&
+      data.status in [
+        'Terverifikasi dari referensi.',
+        'Informasi tidak ditemukan.',
+        'Terdapat perbedaan referensi.',
+        'Memerlukan verifikasi teknis.'
+      ] &&
+      data.referencesCount is int &&
+      data.referencesCount >= 0 &&
+      data.referencesCount <= 1000 &&
+      data.quotesCount is int &&
+      data.quotesCount >= 0 &&
+      data.quotesCount <= 1000 &&
+      data.conflictsCount is int &&
+      data.conflictsCount >= 0 &&
+      data.conflictsCount <= 1000 &&
+      data.createdAt is timestamp;
+    }
+
+    // Collection: User Reference Documents
+    match /users/{userId}/documents/{documentId} {
+      allow get: if isValidId(userId) && isValidId(documentId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(userId) &&
+                       isValidId(documentId) &&
+                       isOwner(userId) &&
+                       isValidReferenceDocument(incoming()) &&
+                       incoming().id == documentId &&
+                       incoming().createdAt == request.time;
+      allow update: if isValidId(userId) &&
+                       isValidId(documentId) &&
+                       isOwner(userId) &&
+                       isValidReferenceDocument(incoming()) &&
+                       incoming().id == existing().id &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'documentName',
+                         'equipmentName',
+                         'equipmentId',
+                         'documentType',
+                         'revision',
+                         'documentDate',
+                         'metadataWarnings',
+                         'status',
+                         'pageCount',
+                         'chunkCount'
+                       ]);
+      allow delete: if isValidId(userId) && isValidId(documentId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      // Subcollection: Indexed Chunks (Master Gate + Atomicity Guarantee)
+      match /chunks/{chunkId} {
+        allow get: if isValidId(userId) &&
+                      isValidId(documentId) &&
+                      isValidId(chunkId) &&
+                      isOwner(userId) &&
+                      existing().ownerId == request.auth.uid &&
+                      get(/databases/$(database)/documents/users/$(userId)/documents/$(documentId)).data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) &&
+                       existing().ownerId == request.auth.uid &&
+                       get(/databases/$(database)/documents/users/$(userId)/documents/$(documentId)).data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) &&
+                         isValidId(documentId) &&
+                         isValidId(chunkId) &&
+                         isOwner(userId) &&
+                         isValidDocumentChunk(incoming()) &&
+                         incoming().id == chunkId &&
+                         incoming().documentId == documentId &&
+                         incoming().createdAt == request.time &&
+                         (
+                           (exists(/databases/$(database)/documents/users/$(userId)/documents/$(documentId)) &&
+                            get(/databases/$(database)/documents/users/$(userId)/documents/$(documentId)).data.ownerId == request.auth.uid) ||
+                           (existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(documentId)) &&
+                            getAfter(/databases/$(database)/documents/users/$(userId)/documents/$(documentId)).data.ownerId == request.auth.uid)
+                         );
+        allow delete: if isValidId(userId) &&
+                         isValidId(documentId) &&
+                         isValidId(chunkId) &&
+                         isOwner(userId) &&
+                         existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // Collection: User Query History
+    match /users/{userId}/queryHistory/{queryId} {
+      allow get: if isValidId(userId) && isValidId(queryId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(userId) &&
+                       isValidId(queryId) &&
+                       isOwner(userId) &&
+                       isValidQueryHistory(incoming()) &&
+                       incoming().id == queryId &&
+                       incoming().createdAt == request.time;
+      allow delete: if isValidId(userId) && isValidId(queryId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
